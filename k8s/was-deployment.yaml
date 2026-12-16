@@ -1,3 +1,4 @@
+# Simulation head: RDS reverted to db.m6i.large
 apiVersion: apps/v1
 kind: Deployment
 metadata:
