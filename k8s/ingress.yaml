@@ -1,0 +1,38 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: vetcore-web-ingress
+  namespace: vetcore-prod
+  annotations:
+    alb.ingress.kubernetes.io/load-balancer-name: vetcore-aws-prod-pri-web-alb
+    alb.ingress.kubernetes.io/group.name: vetcore
+    alb.ingress.kubernetes.io/group.order: "100"
+    alb.ingress.kubernetes.io/scheme: internal
+    alb.ingress.kubernetes.io/target-type: ip
+    # 공개 레포 보안: 계정 ID가 포함되는 certificate-arn·SG ID 대신 SG Name과 spec.tls.hosts 자동 탐색 사용
+    alb.ingress.kubernetes.io/security-groups: vetcore-aws-prod-pri-web-sg-alb
+    alb.ingress.kubernetes.io/manage-backend-security-group-rules: "true"
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS": 443}]'
+    # 급증 1분 ALB 자체 502(error_reason) 관측용 S3 액세스 로그 (infra 통합 로그 버킷 alb/ 180일 만료 정책과 일치)
+    alb.ingress.kubernetes.io/load-balancer-attributes: access_logs.s3.enabled=true,access_logs.s3.bucket=vetcore-aws-prod-sec-cmn-s3-logs-kdt5aws2,access_logs.s3.prefix=alb
+    alb.ingress.kubernetes.io/target-group-attributes: deregistration_delay.timeout_seconds=25
+    alb.ingress.kubernetes.io/healthcheck-path: /healthz
+    alb.ingress.kubernetes.io/healthcheck-interval-seconds: "15"
+    alb.ingress.kubernetes.io/healthy-threshold-count: "2"
+    alb.ingress.kubernetes.io/unhealthy-threshold-count: "2"
+spec:
+  ingressClassName: alb
+  tls:
+    - hosts:
+        - bespin-core.cloud
+        - health-aws.bespin-core.cloud
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: vetcore-web
+                port:
+                  number: 80
